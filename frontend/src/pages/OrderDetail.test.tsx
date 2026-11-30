@@ -52,6 +52,23 @@ describe("OrderDetail actions", () => {
     expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled();
   });
 
+  it("Sales User sees an Edit link on a DRAFT order", async () => {
+    renderDetail(["Sales User"], "DRAFT");
+    expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute("href", "/orders/1/edit");
+  });
+
+  it("No Edit link once the order is CONFIRMED", async () => {
+    renderDetail(["Admin"], "CONFIRMED");
+    await screen.findByRole("button", { name: "Ship" });
+    expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
+  });
+
+  it("Inventory Manager never sees Edit, even on a DRAFT", async () => {
+    renderDetail(["Inventory Manager"], "DRAFT");
+    await screen.findByRole("button", { name: "Ship" });
+    expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
+  });
+
   it("Cancel is disabled for a SHIPPED order", async () => {
     renderDetail(["Admin"], "SHIPPED");
     expect(await screen.findByRole("button", { name: "Cancel" })).toBeDisabled();

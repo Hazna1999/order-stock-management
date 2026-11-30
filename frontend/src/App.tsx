@@ -18,6 +18,7 @@ export default function App() {
         <Route path="/orders" element={<Orders />} />
         <Route path="/orders/new" element={<OrderBuilder />} />
         <Route path="/orders/:id" element={<OrderDetail />} />
+        <Route path="/orders/:id/edit" element={<OrderBuilder />} />
         <Route path="/users" element={<Users />} />
       </Route>
       <Route path="*" element={<Navigate to="/products" replace />} />

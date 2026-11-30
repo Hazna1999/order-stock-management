@@ -1,17 +1,42 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useNavigate, useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { api } from "../api/client";
 import { toastError } from "../api/errors";
+import { Skeleton } from "../components/ui";
 import type { Customer, Order, Page, Product } from "../types";
 
 interface Line { product: number; quantity: number }
 
+// /orders/new      -> empty form, creates a DRAFT (POST)
+// /orders/:id/edit -> form prefilled from the order, updates it (PATCH)
 export default function OrderBuilder() {
+  const { id } = useParams();
+  const existing = useQuery({
+    queryKey: ["order", id],
+    queryFn: async () => (await api.get<Order>(`/orders/${id}/`)).data,
+    enabled: !!id,
+  });
+
+  if (!id) return <OrderForm />;
+  if (existing.isLoading) return <Skeleton rows={6} />;
+  if (existing.isError || !existing.data) return <div className="text-red-600">Order not found.</div>;
+  if (existing.data.status !== "DRAFT") {
+    return <div className="text-red-600">Only DRAFT orders can be edited.</div>;
+  }
+  return <OrderForm order={existing.data} />;
+}
+
+function OrderForm({ order }: { order?: Order }) {
   const navigate = useNavigate();
-  const [customer, setCustomer] = useState("");
-  const [lines, setLines] = useState<Line[]>([{ product: 0, quantity: 1 }]);
+  const qc = useQueryClient();
+  const [customer, setCustomer] = useState(order ? String(order.customer) : "");
+  const [lines, setLines] = useState<Line[]>(
+    order
+      ? order.lines.map((l) => ({ product: l.product, quantity: l.quantity }))
+      : [{ product: 0, quantity: 1 }],
+  );
 
   const customers = useQuery({
     queryKey: ["customers", "active"],
@@ -29,12 +54,23 @@ export default function OrderBuilder() {
   const update = (i: number, patch: Partial<Line>) =>
     setLines(lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
 
-  const create = useMutation({
-    mutationFn: () => api.post<Order>("/orders/", {
-      customer: Number(customer),
-      items: lines.filter((l) => l.product).map((l) => ({ product: l.product, quantity: l.quantity })),
-    }),
-    onSuccess: ({ data }) => { toast.success(`Created ${data.order_number}`); navigate(`/orders/${data.id}`); },
+  const save = useMutation({
+    mutationFn: () => {
+      const body = {
+        customer: Number(customer),
+        items: lines.filter((l) => l.product).map((l) => ({ product: l.product, quantity: l.quantity })),
+      };
+      return order
+        ? api.patch<Order>(`/orders/${order.id}/`, body)
+        : api.post<Order>("/orders/", body);
+    },
+    onSuccess: ({ data }) => {
+      qc.setQueryData(["order", String(data.id)], data);
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["order-history", String(data.id)] });
+      toast.success(order ? `Updated ${data.order_number}` : `Created ${data.order_number}`);
+      navigate(`/orders/${data.id}`);
+    },
     onError: toastError,
   });
 
@@ -43,7 +79,7 @@ export default function OrderBuilder() {
 
   return (
     <div className="max-w-3xl space-y-4">
-      <h1 className="text-lg font-semibold">New order</h1>
+      <h1 className="text-lg font-semibold">{order ? `Edit ${order.order_number}` : "New order"}</h1>
       <select className="w-full rounded border p-2" value={customer} onChange={(e) => setCustomer(e.target.value)}>
         <option value="">Select customer...</option>
         {customers.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -74,10 +110,17 @@ export default function OrderBuilder() {
 
       <div className="flex items-center justify-between">
         <div className="text-lg font-semibold">Total: {total.toFixed(2)}</div>
-        <button disabled={!valid || create.isPending} onClick={() => create.mutate()}
-          className="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50">
-          {create.isPending ? "Creating..." : "Create draft order"}
-        </button>
+        <div className="flex gap-2">
+          {order && (
+            <button onClick={() => navigate(`/orders/${order.id}`)} className="rounded border px-4 py-2">
+              Back
+            </button>
+          )}
+          <button disabled={!valid || save.isPending} onClick={() => save.mutate()}
+            className="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50">
+            {save.isPending ? "Saving..." : order ? "Save changes" : "Create draft order"}
+          </button>
+        </div>
       </div>
     </div>
   );

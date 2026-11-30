@@ -61,6 +61,12 @@ export default function OrderDetail() {
         <StatusBadge status={o.status} />
         <span className="text-sm text-gray-600">{o.customer_name}</span>
         <div className="ml-auto flex gap-2">
+          {o.status === "DRAFT" && hasRole("Admin", "Sales User") && (
+            <Link to={`/orders/${o.id}/edit`}
+              className="rounded border border-slate-800 px-3 py-1.5 text-sm text-slate-800">
+              Edit
+            </Link>
+          )}
           {ACTIONS.filter((a) => hasRole(...a.roles)).map((a) => (
             <button key={a.action} disabled={!a.from.includes(o.status) || run.isPending}
               onClick={() => run.mutate({ action: a.action, to: a.to })}

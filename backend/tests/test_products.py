@@ -123,3 +123,12 @@ def test_low_stock_report(admin_client, product):
     response = admin_client.get(f"{URL}low-stock/")
     assert response.status_code == 200
     assert [p["sku"] for p in response.data["results"]] == ["L-1"]
+
+def test_page_size_param_is_honoured_and_capped(admin_client):
+    from catalog.models import Product
+    Product.objects.bulk_create(
+        Product(name=f"P{i}", sku=f"PG-{i}", unit_price="1.00") for i in range(105)
+    )
+    assert len(admin_client.get(URL).data["results"]) == 20           # default
+    assert len(admin_client.get(URL, {"page_size": 50}).data["results"]) == 50
+    assert len(admin_client.get(URL, {"page_size": 500}).data["results"]) == 100  # capped

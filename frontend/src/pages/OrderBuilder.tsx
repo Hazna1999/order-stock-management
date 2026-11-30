@@ -40,7 +40,7 @@ function OrderForm({ order }: { order?: Order }) {
 
   const customers = useQuery({
     queryKey: ["customers", "active"],
-    queryFn: async () => (await api.get<Page<Customer>>("/customers/", { params: { is_active: true } })).data.results,
+    queryFn: async () => (await api.get<Page<Customer>>("/customers/", { params: { is_active: true, page_size: 100 } })).data.results,
   });
   const products = useQuery({
     queryKey: ["products", "all-active"],

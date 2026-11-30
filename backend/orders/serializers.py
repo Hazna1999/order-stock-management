@@ -1,11 +1,9 @@
 from decimal import Decimal
-
 from django.db import transaction
 from rest_framework import serializers
-
 from catalog.models import Product
 from customers.models import Customer
-
+from common.exceptions import OrderNotEditable
 from .models import Order, OrderHistory, OrderItem, OrderStatus
 
 
@@ -97,7 +95,6 @@ class OrderSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
-        from common.exceptions import OrderNotEditable
         if instance.status != OrderStatus.DRAFT:
             raise OrderNotEditable()
         items = validated_data.pop("items", None)

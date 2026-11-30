@@ -13,7 +13,7 @@ async function refreshToken(): Promise<string | null> {
   const refresh = localStorage.getItem("refresh");
   if (!refresh) return null;
   try {
-    const { data } = await axios.post("/api/v1/auth/refresh/", { refresh });
+    const { data } = await axios.post(`${api.defaults.baseURL}/auth/refresh/`, { refresh });
     localStorage.setItem("access", data.access);
     if (data.refresh) localStorage.setItem("refresh", data.refresh);
     return data.access;

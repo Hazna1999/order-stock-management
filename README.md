@@ -1,16 +1,28 @@
 # Order & Stock Management
 
-![CI](https://github.com/YOUR_USERNAME/order-stock-management/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Hazna1999/order-stock-management/actions/workflows/ci.yml/badge.svg)
 
 Fullstack app (Django REST Framework + React/TypeScript). Staff maintain a product catalogue and customers, raise orders, move them through a lifecycle, and adjust stock. Stock is reserved atomically, so two users can never sell the same last units.
 
 ## Quick start (Docker)
 
+Requirement: **Docker Desktop only** (no Python, Node or PostgreSQL needed).
+
 ```bash
 docker compose up --build
 ```
 
-Open http://localhost:5180 . Migrations and sample data are applied automatically. Swagger: http://localhost:8001/api/docs/
+Wait until the backend log shows "Starting development server", then open **http://localhost:5180** and log in as `sales1` / `Pass@1234`. The terminal keeps running; that is normal.
+
+| URL | Purpose |
+|---|---|
+| http://localhost:5180 | **The application (use this)** |
+| http://localhost:8001/api/docs/ | API docs (Swagger) |
+| http://localhost:8001/admin/ | Django admin (needs `createsuperuser`) |
+
+Ignore `0.0.0.0` in the logs: it only means the server listens on all interfaces. Do not open it in a browser.
+
+If a port is busy ("port is already allocated"), stop whatever uses 5180, 8001 or 5433, or change the left-hand number in `docker-compose.yml`.
 
 ## Sample logins (password `Pass@1234`)
 
@@ -42,10 +54,12 @@ npm run dev                                  # http://localhost:5180, proxies /a
 ```
 
 Port 5433 avoids a clash with a local Postgres on 5432. If 8001 is busy, change it in `vite.config.ts`.
+Requires Python 3.12, Node 22 and a PostgreSQL database (the command above starts one in Docker).
 
 ## Configuration
 
 Copy `backend/.env.example` to `backend/.env`. Variables: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`. Docker Compose sets the database host and port itself. Frontend: `VITE_API_URL` (default `/api/v1`). Real `.env` files are git-ignored.
+Inside Docker, the database host is db and the port is 5432; locally it is localhost:5433. This is why settings read DB_HOST and DB_PORT from the environment.
 
 ## Tests
 

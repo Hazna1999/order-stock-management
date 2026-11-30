@@ -64,11 +64,11 @@ Inside Docker, the database host is db and the port is 5432; locally it is local
 ## Tests
 
 ```bash
-cd backend && pytest -v        # 70 tests, needs PostgreSQL
-cd frontend && npm test        # 8 tests
+cd backend && pytest -v        # 74 tests, needs PostgreSQL
+cd frontend && npm test        # 11 tests
 ```
 
-Backend: validation, price snapshot, server totals, idempotent confirm, stock restore, every invalid status transition (parametrised), edit lock, audit rows, permission matrix per role, and threaded concurrency tests on PostgreSQL. Frontend (Vitest + Testing Library): error parsing, role-based navigation, order action buttons.
+Backend: validation, price snapshot, server totals, idempotent confirm, stock restore, every invalid status transition (parametrised), edit lock, audit rows, permission matrix per role, pagination, duplicate SKU/email races, and threaded concurrency tests on PostgreSQL (competing confirms, edit vs confirm). Frontend (Vitest + Testing Library): error parsing, role-based navigation, order action buttons, Edit shown only for DRAFT orders.
 
 ## CI
 
@@ -112,13 +112,14 @@ Roles are Django groups, created by a data migration. Rules live in reusable per
 
 ## Concurrency and locking
 
-**Approach:** pessimistic row locking. `confirm`, `cancel`, `ship`, `deliver` and `adjust_stock` each run in `transaction.atomic` and use `select_for_update()`.
+**Approach:** pessimistic row locking. `confirm`, `cancel`, `ship`, `deliver`, `adjust_stock` and editing a DRAFT order each run in `transaction.atomic` and use `select_for_update()`.
 
 - The order row is locked first and its status is re-read after the lock, so two simultaneous confirms of one order cannot both deduct stock.
+- Editing a DRAFT takes the same order lock, so an edit racing a confirm either finishes first or waits and is then rejected (409); confirmed items always match the stock that was deducted.
 - Product rows are locked ordered by primary key, so orders with several products cannot deadlock.
 - All short products are reported together.
 - Repeating an action that already took effect returns 200 and changes nothing (no stock change, no audit row).
-- Database constraints are a second line of defence: `stock_quantity >= 0`, case-insensitive unique SKU and email, one product per order.
+- Database constraints are a second line of defence: `stock_quantity >= 0`, case-insensitive unique SKU and email, one product per order. If two requests create the same SKU or email at the same instant, the constraint rejects the second and the error handler returns 409 `duplicate_sku` / `duplicate_email` (never a 500).
 
 **Why:** contention on the last units is the exact scenario in the requirements. The second request waits, then sees the real stock and fails with a clear error.
 

@@ -95,13 +95,17 @@ class OrderSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
-        if instance.status != OrderStatus.DRAFT:
+        # Lock the order row and re-read its status, the same way the lifecycle
+        # services do. A concurrent confirm/cancel holds this lock, so an edit
+        # either finishes before it or waits and then sees the new status.
+        order = Order.objects.select_for_update().get(pk=instance.pk)
+        if order.status != OrderStatus.DRAFT:
             raise OrderNotEditable()
         items = validated_data.pop("items", None)
         if "customer" in validated_data:
-            instance.customer = validated_data["customer"]
-            instance.save(update_fields=["customer", "updated_at"])
+            order.customer = validated_data["customer"]
+            order.save(update_fields=["customer", "updated_at"])
         if items is not None:
-            instance.items.all().delete()
-            self._build_items(instance, items)
-        return instance
+            order.items.all().delete()
+            self._build_items(order, items)
+        return order

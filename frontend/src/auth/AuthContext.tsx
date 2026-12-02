@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { Me, Role } from "../types";
 
@@ -13,6 +14,7 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<Me | null>(null);
   const [loading, setLoading] = useState(() => !!localStorage.getItem("access"));
 
@@ -30,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = await api.post("/auth/login/", { username, password });
     localStorage.setItem("access", data.access);
     localStorage.setItem("refresh", data.refresh);
+    queryClient.clear(); // never show data cached for a previous user
     const { data: me } = await api.get<Me>("/auth/me/");
     setUser(me);
   };
@@ -37,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     localStorage.removeItem("access");
     localStorage.removeItem("refresh");
+    queryClient.clear(); // drop every cached product/order/customer list
     setUser(null);
   };
 

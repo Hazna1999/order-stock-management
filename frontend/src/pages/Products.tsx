@@ -37,6 +37,8 @@ export default function Products() {
 
   const isAdmin = hasRole("Admin");
   const canAdjust = hasRole("Admin", "Inventory Manager");
+  // Same roles the API returns inactive products to; Sales only ever sees active ones.
+  const canSeeInactive = hasRole("Admin", "Inventory Manager");
 
   return (
     <div>
@@ -49,7 +51,7 @@ export default function Products() {
           <option value="">All categories</option>
           {categories?.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        {isAdmin && (
+        {canSeeInactive && (
           <select className="rounded border p-2 text-sm" value={active}
             onChange={(e) => { setActive(e.target.value); setPage(1); }}>
             <option value="">All</option><option value="true">Active</option><option value="false">Inactive</option>

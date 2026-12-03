@@ -50,3 +50,10 @@ describe("route guards", () => {
     expect(screen.getByText("users page")).toBeInTheDocument();
   });
 });
+
+describe("unknown URLs", () => {
+  it("show Page not found instead of redirecting", () => {
+    visit("/does-not-exist", ["Sales User"]);
+    expect(screen.getByText("Page not found")).toBeInTheDocument();
+  });
+});

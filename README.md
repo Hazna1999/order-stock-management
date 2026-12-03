@@ -65,10 +65,10 @@ Inside Docker, the database host is db and the port is 5432; locally it is local
 
 ```bash
 cd backend && pytest -v        # 74 tests, needs PostgreSQL
-cd frontend && npm test        # 22 tests
+cd frontend && npm test        # 23 tests
 ```
 
-Backend: validation, price snapshot, server totals, idempotent confirm, stock restore, every invalid status transition (parametrised), edit lock, audit rows, permission matrix per role, pagination, duplicate SKU/email races, and threaded concurrency tests on PostgreSQL (competing confirms, edit vs confirm). Frontend (Vitest + Testing Library): error parsing, role-based navigation, order action buttons, Edit shown only for DRAFT orders, query cache cleared on logout, role-guarded routes, product status filter per role.
+Backend: validation, price snapshot, server totals, idempotent confirm, stock restore, every invalid status transition (parametrised), edit lock, audit rows, permission matrix per role, pagination, duplicate SKU/email races, and threaded concurrency tests on PostgreSQL (competing confirms, edit vs confirm). Frontend (Vitest + Testing Library): error parsing, role-based navigation, order action buttons, Edit shown only for DRAFT orders, query cache cleared on logout, role-guarded routes, product status filter per role, 404 page for unknown URLs.
 
 ## CI
 
